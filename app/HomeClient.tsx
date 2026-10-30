@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useI18n } from '../hooks/useI18n';
-import { CONFIG, explorerQS } from '../lib/config';
+import { CONFIG } from '../lib/config';
 import Link from 'next/link';
 import Image from 'next/image';
 import BeyondDigital from '@/components/BeyondDigital';
@@ -16,8 +16,6 @@ import PublicHeader from '@/components/layout/PublicHeader';
 export default function HomeClient() {
   const { t } = useI18n();
 
-  const [copied, setCopied] = useState<string>('');
-
   // verification banner state
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [verifyNote, setVerifyNote] = useState<string | null>(null);
@@ -25,14 +23,6 @@ export default function HomeClient() {
   const tf = (k: string, fb: string) => {
     const v = t(k);
     return v === k ? fb : v;
-  };
-
-  const copy = async (text: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(label);
-      setTimeout(() => setCopied(''), 1800);
-    } catch {}
   };
 
   // resend verification email
@@ -173,8 +163,8 @@ export default function HomeClient() {
         </div>
       </section>
 
-      {/* Why name + Tokenomics with right image column (compact spacing) */}
-      <section className="mx-auto max-w-6xl px-4 pt-8 pb-8 md:pt-2 md:pb-2">
+      {/* Project overview with yacht on the right */}
+      <section className="mx-auto max-w-6xl px-4 pt-8 pb-8 md:pt-2 md:pb-10">
         <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-6 items-start">
           <div className="space-y-6">
             {/* Why the name card */}
@@ -191,21 +181,26 @@ export default function HomeClient() {
               </div>
             </div>
 
-            {/* Tokenomics */}
-            <div id="tokenomics" className="scroll-mt-24">
-              <h2 className="text-2xl font-bold tracking-tight">{t('tokenomics_title')}</h2>
-
-              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Stat label={t('tokenomics_network')} value="Solana (SPL)" />
-                <Stat label={t('tokenomics_total_supply')} value="10,000,000,000 VIGRI" />
-                <Stat label={t('tokenomics_tax')} value="2%" />
-                <Stat label={t('tokenomics_program')} value="Fixed Program ID" />
-              </div>
-
-              <div className="mt-4 p-5 rounded-2xl border border-zinc-200 bg-white shadow-sm">
-                <div className="text-sm text-zinc-600">{t('tokenomics_note')}</div>
+            {/* Token and NFT overview */}
+            <div id="tokenomics" className="scroll-mt-24 rounded-2xl border border-zinc-200 bg-zinc-50 p-6 dark:border-zinc-700 dark:bg-card">
+              <h2 className="text-sm font-semibold tracking-tight">
+                {t('home_assets_title')}
+              </h2>
+              <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
+                {t('home_assets_text')}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                <Link href="/token" className="inline-flex items-center gap-1 text-xs font-normal link-accent">
+                  {t('home_assets_token_link')} <span aria-hidden>→</span>
+                </Link>
+                <Link href="/nft" className="inline-flex items-center gap-1 text-xs font-normal link-accent">
+                  {t('home_assets_nft_link')} <span aria-hidden>→</span>
+                </Link>
               </div>
             </div>
+
+            {/* Beyond digital */}
+            <BeyondDigital t={t} />
           </div>
 
           {/* Right column image (desktop sticky) */}
@@ -237,94 +232,6 @@ export default function HomeClient() {
             priority={false}
           />
         </div>
-      </section>
-
-      {/* How to buy */}
-      <section id="how" className="mx-auto max-w-6xl px-4 section">
-        <h2 className="text-2xl font-bold tracking-tight">{t('how_title')}</h2>
-        <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[t('how_step1'), t('how_step2'), t('how_step3'), t('how_step4')].map((step, i) => (
-            <li key={i} className="p-5 rounded-2xl border border-zinc-200 bg-white shadow-sm">
-              <div className="inline-flex items-center rounded-full px-2.5 py-[3px] font-semibold uppercase tracking-wide text-[#1e40af] bg-[#dbeafe] ring-1 ring-[#93c5fd] text-[12px] lg:text-[12px]">
-                {t('step')} {i + 1}
-              </div>
-              <div className="mt-1 font-medium">{step}</div>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-6">
-          <button
-            type="button"
-            className="btn btn-primary rounded-2xl opacity-60 cursor-not-allowed"
-            disabled
-          >
-            {t('btn_buy_on_dex')}
-          </button>
-        </div>
-      </section>
-
-      {/* Contract & Links */}
-      <section id="contract" className="mx-auto max-w-6xl px-4 section -mt-20 md:-mt-30 scroll-mt-24">
-        {/* Mobile ballet image */}
-        <div className="xl:hidden mb-4 flex justify-center">
-          <Image
-            src="/images/figures/figure-ballet3.png"
-            alt=""
-            width={768}
-            height={768}
-            className="w-[18rem] sm:w-[22rem] h-auto drop-shadow-xl pointer-events-none select-none"
-            sizes="(min-width:640px) 22rem, 18rem"
-          />
-        </div>
-
-        <div className="xl:grid xl:grid-cols-[32rem_minmax(0,1fr)] xl:gap-8 items-start">
-          {/* left image (desktop sticky) */}
-          <div className="relative hidden xl:block mt-[6rem]">
-            <div className="sticky top-[12rem]">
-              <Image
-                src="/images/figures/figure-ballet3.png"
-                alt=""
-                width={1024}
-                height={1024}
-                aria-hidden
-                priority={false}
-                className="w-[32rem] lg:w-[34rem] h-auto drop-shadow-xl pointer-events-none select-none translate-y-2"
-                sizes="(min-width:1536px) 34rem, 32rem"
-              />
-            </div>
-          </div>
-
-          {/* right cards */}
-          <div className="xl:mt-8">
-            <h2 className="text-2xl font-bold tracking-tight">{t('contract_links_title')}</h2>
-            <div className="mt-5 grid gap-3">
-              <CardCompact
-                title={t('mint_title')}
-                value={CONFIG.CONTRACT_ADDRESS}
-                onCopy={() => copy(CONFIG.CONTRACT_ADDRESS, 'Mint copied')}
-                copied={copied === 'Mint copied'}
-              />
-              <CardCompact
-                title={t('program_id_title')}
-                value={CONFIG.PROGRAM_ID}
-                onCopy={() => copy(CONFIG.PROGRAM_ID, 'ProgramID copied')}
-                copied={copied === 'ProgramID copied'}
-              />
-              <CardCompact
-                title={t('arweave_title')}
-                value={CONFIG.ARWEAVE_URI}
-                onCopy={() => copy(CONFIG.ARWEAVE_URI, 'URI copied')}
-                copied={copied === 'URI copied'}
-              />
-              <LinksCompact explorerQS={explorerQS} t={t} />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Beyond digital */}
-      <section className="mx-auto max-w-6xl px-4 pt-4 pb-6 md:pt-2 md:pb-4">
-        <BeyondDigital t={t} />
       </section>
 
       {/* Footer */}
@@ -414,99 +321,5 @@ export default function HomeClient() {
         </div>
       </footer>
     </main>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="p-5 rounded-2xl border border-zinc-200 bg-white shadow-sm">
-      <div className="text-xs text-zinc-500">{label}</div>
-      <div className="mt-1 font-semibold">{value}</div>
-    </div>
-  );
-}
-
-function IconCopy({ className = '' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="9" y="9" width="12" height="12" rx="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-  );
-}
-
-function CardCompact({
-  title,
-  value,
-  onCopy,
-  copied,
-}: {
-  title: string;
-  value: string;
-  onCopy: () => void;
-  copied: boolean;
-}) {
-  const { t } = useI18n();
-
-  return (
-    <div className="relative p-4 rounded-xl border border-zinc-200 bg-white shadow-sm">
-      <div className="text-[16px] leading-none text-zinc-500">{title}</div>
-      <div className="mt-1 font-mono text-[14px] leading-tight break-all pr-8 select-all">{value}</div>
-
-      <button
-        onClick={onCopy}
-        title={copied ? t('copied_tooltip') : t('copy_tooltip')}
-        aria-label={copied ? t('copied_tooltip') : t('copy_tooltip')}
-        className={`absolute top-3.5 right-3.5 grid place-items-center rounded-md p-1.5 hover:bg-zinc-100 active:scale-[0.98] transition ${
-          copied ? 'text-blue-700' : 'text-zinc-500'
-        }`}
-      >
-        <IconCopy />
-      </button>
-    </div>
-  );
-}
-
-function LinksCompact({ explorerQS, t }: { explorerQS: string; t: (k: string) => string }) {
-  return (
-    <div className="p-4 rounded-xl border border-zinc-200 bg-white shadow-sm">
-      <div className="text-[16px] leading-none text-zinc-500">{t('links_title')}</div>
-      <ul className="mt-1.5 text-[14px] leading-snug space-y-0.5">
-        <li>
-          <a
-            className="hover:underline"
-            href={`https://solscan.io/token/${CONFIG.CONTRACT_ADDRESS}${explorerQS}`}
-            target="_blank"
-          >
-            {t('link_solscan_token')}
-          </a>
-        </li>
-        <li>
-          <a
-            className="hover:underline"
-            href={`https://explorer.solana.com/address/${CONFIG.PROGRAM_ID}${explorerQS}`}
-            target="_blank"
-          >
-            {t('link_explorer_program')}
-          </a>
-        </li>
-        <li>
-          <a className="hover:underline" href={CONFIG.ARWEAVE_URI} target="_blank">
-            {t('arweave_title')}
-          </a>
-        </li>
-      </ul>
-    </div>
   );
 }
