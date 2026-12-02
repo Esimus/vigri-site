@@ -28,7 +28,6 @@ export type NftMeta = {
   // Purchase/rights flags (static hints)
   kycRequired?: boolean;
   vesting?: string | null;
-  revealNote?: string;
 
   // Activation mode
   activationType: 'flex' | 'fixed' | 'none';
@@ -85,7 +84,6 @@ export const NFT_CATALOG: Record<string, NftMeta> = {
     // flags (tune if needed)
     kycRequired: false,
     vesting: null,
-    revealNote: 'Design selection at checkout',
 
     // activation: user chooses between claim/discount split
     activationType: 'none',
@@ -135,7 +133,6 @@ export const NFT_CATALOG: Record<string, NftMeta> = {
     // flags
     kycRequired: false,
     vesting: null,
-    revealNote: 'Reveals at event (Q2 2026)',
 
     // activation
     activationType: 'none',
@@ -184,7 +181,6 @@ export const NFT_CATALOG: Record<string, NftMeta> = {
 
     kycRequired: true,
     vesting: 'yes',
-    revealNote: 'Reveals at event (Q2 2026)',
 
     activationType: 'none',
 
@@ -230,7 +226,6 @@ export const NFT_CATALOG: Record<string, NftMeta> = {
 
     kycRequired: true,
     vesting: 'yes',
-    revealNote: 'Reveals at event (Q2 2026)',
 
     activationType: 'none',
 
@@ -276,7 +271,6 @@ export const NFT_CATALOG: Record<string, NftMeta> = {
 
     kycRequired: true,
     vesting: 'yes',
-    revealNote: 'Reveals at event (Q2 2026)',
 
     activationType: 'none',
 
@@ -321,7 +315,6 @@ export const NFT_CATALOG: Record<string, NftMeta> = {
 
     kycRequired: true,
     vesting: null,
-    revealNote: 'Reveals at event (Q2 2026)',
 
     activationType: 'none', // invite / airdrop
 
