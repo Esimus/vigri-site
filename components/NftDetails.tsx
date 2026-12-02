@@ -34,6 +34,7 @@ import { getKycUiState } from '@/lib/kycUi';
 import type { KycUiPill } from '@/lib/kycUi';
 import { WalletBannerMain } from '@/components/wallet';
 import { getPresaleProgramId, getGlobalConfigPda } from '@/lib/solana/vigriPresale';
+import NftExplainersGrid from '@/components/NftExplainersGrid';
 
 type Design = { id: string; label: string; rarity?: number };
 type Item = {
@@ -1920,19 +1921,17 @@ export default function NftDetails({
 
       {/* Explainers */}
       {(meta?.explainers?.length ?? 0) > 0 && (
-        <div className="card p-4 md:p-5 space-y-3">
-          <div className="text-sm font-medium">{t('nft.explainers.title')}</div>
-          <div className="space-y-3">
-            {(meta?.explainers ?? []).map((ex: { titleKey: string; textKey: string }) => (
-              <div key={ex.titleKey}>
-                <div className="text-sm font-semibold">{t(ex.titleKey)}</div>
-                <div className="text-sm opacity-80 mt-1">
-                  <ExplainerText text={t(ex.textKey)} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <NftExplainersGrid
+          key={id}
+          title={t('nft.explainers.title')}
+          collapseLabel={t('nft.read_less')}
+          items={(meta?.explainers ?? []).map((ex) => ({
+            key: ex.textKey,
+            title: t(ex.titleKey),
+            body: t(ex.textKey),
+          }))}
+          renderBody={(body) => <ExplainerText text={body} />}
+        />
       )}
     </div>
   );
