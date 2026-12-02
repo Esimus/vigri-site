@@ -30,7 +30,7 @@ Web platform for the **VIGRI** project: public pages + user dashboard with **KYC
 - **Database:** PostgreSQL + Prisma 7.10.1
 - **Solana:** `@solana/kit` 7.1.1, `@solana/wallet-account-signer` 7.1.1
 - **Wallets:** `@wallet-ui/react` 4.3.0, Wallet Standard app integration
-- **Email:** Nodemailer 10.2.1
+- **Email:** Nodemailer 10.6.3
 - Removed legacy `@solana/web3.js`, Anchor dependency, and custom Phantom/Solflare hooks from the frontend
 - **Ops (production):** Nginx + PM2
 
