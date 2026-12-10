@@ -28,7 +28,7 @@ Web platform for the **VIGRI** project: public pages + user dashboard with **KYC
 - **Frontend / Server:** Next.js (App Router) 16.5.0, React 19.3.1, TypeScript 6.0.3
 - **Styling:** Tailwind CSS v4.3.3
 - **Database:** PostgreSQL + Prisma 7.10.1
-- **Solana:** `@solana/kit` 7.1.1, `@solana/wallet-account-signer` 7.1.1
+- **Solana:** `@solana/kit` 8.6.0, `@solana/wallet-account-signer` 8.6.0, Wallet UI `@wallet-ui/react` 4.4.1
 - **Wallets:** `@wallet-ui/react` 4.3.0, Wallet Standard app integration
 - **Email:** Nodemailer 10.6.3
 - Removed legacy `@solana/web3.js`, Anchor dependency, and custom Phantom/Solflare hooks from the frontend
