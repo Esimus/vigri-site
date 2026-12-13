@@ -1,10 +1,26 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useI18n } from '@/hooks/useI18n';
+import {
+  BadgeCheck,
+  CalendarDays,
+  ChevronDown,
+  CirclePlus,
+  ClipboardList,
+  FlaskConical,
+  Heart,
+  ImageIcon,
+  MapPin,
+  Search,
+  UsersRound,
+  UserRoundPlus,
+  X,
+} from 'lucide-react';
+
 import PublicHeader from '@/components/layout/PublicHeader';
+import { useI18n } from '@/hooks/useI18n';
 import {
   AmbassadorForm,
   ClubGiftForm,
@@ -12,6 +28,9 @@ import {
 } from '@/components/forms/IntakeForms';
 
 type ClubCategory = 'sport' | 'dance' | 'music' | 'art';
+type Tab = 'pilot' | 'clubs' | 'ambassadors';
+type CategoryFilter = 'all' | ClubCategory;
+type Translate = (key: string) => string;
 
 type Club = {
   id: string;
@@ -52,116 +71,65 @@ type PilotClubsApiResponse =
 
 const AMBASSADORS: Ambassador[] = [];
 
-type Tab = 'pilot' | 'clubs' | 'ambassadors';
+const FILTERS: Array<{
+  value: CategoryFilter;
+  label: string;
+}> = [
+  { value: 'all', label: 'clubs_filter_all' },
+  { value: 'sport', label: 'clubs_filter_sport' },
+  { value: 'dance', label: 'clubs_filter_dance' },
+  { value: 'music', label: 'clubs_filter_music' },
+  { value: 'art', label: 'clubs_filter_art' },
+];
 
-function normalizeTab(v: string | null): Tab {
-  if (v === 'pilot' || v === 'ambassadors') return v;
-  return 'clubs';
+const actionClass =
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-teal-500/40 bg-teal-500/10 px-4 py-2 text-sm font-medium text-teal-700 transition-colors hover:border-teal-500/70 hover:bg-teal-500/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:text-teal-200';
+
+const subtleButtonClass =
+  'inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-zinc-300 px-3 py-1.5 text-[13px] text-zinc-700 transition-colors hover:border-teal-500/40 hover:bg-teal-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:border-zinc-700 dark:text-zinc-200';
+
+function tabClass(selected: boolean) {
+  const base =
+    'inline-flex min-h-10 items-center justify-center rounded-xl border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500';
+
+  return selected
+    ? `${base} border-teal-500/50 bg-teal-500/15 text-teal-800 dark:text-teal-200`
+    : `${base} border-zinc-300 text-zinc-700 hover:border-teal-500/40 hover:bg-teal-500/5 dark:border-zinc-700 dark:text-zinc-200`;
+}
+
+function normalizeTab(value: string | null): Tab {
+  if (value === 'clubs' || value === 'ambassadors') {
+    return value;
+  }
+
+  return 'pilot';
 }
 
 export default function ClubsPage() {
   const { t, lang } = useI18n();
   const router = useRouter();
-  const sp = useSearchParams();
+  const searchParams = useSearchParams();
 
-  const tab = normalizeTab(sp.get('tab'));
+  const tab = normalizeTab(searchParams.get('tab'));
 
-  type CategoryFilter = 'all' | ClubCategory;
+  const [clubFilter, setClubFilter] =
+    useState<CategoryFilter>('all');
 
-  const [clubFilter, setClubFilter] = useState<CategoryFilter>('all');
   const [pilotClubs, setPilotClubs] = useState<Club[]>([]);
-  const [pilotClubsLoading, setPilotClubsLoading] = useState(false);
+  const [pilotClubsLoading, setPilotClubsLoading] =
+    useState(true);
 
-  const [isApplyOpen, setIsApplyOpen] = useState(false);
-  const [isAmbApplyOpen, setIsAmbApplyOpen] = useState(false);
+  const [isPilotOpen, setIsPilotOpen] = useState(false);
+  const [isAmbassadorOpen, setIsAmbassadorOpen] =
+    useState(false);
   const [isGiftOpen, setIsGiftOpen] = useState(false);
 
-  const [applyFormKey, setApplyFormKey] = useState(0);
-  const [ambFormKey, setAmbFormKey] = useState(0);
-  const ambFormRef = useRef<HTMLDivElement | null>(null);
+  const [pilotFormKey, setPilotFormKey] = useState(0);
+  const [ambassadorFormKey, setAmbassadorFormKey] =
+    useState(0);
 
-  const safeT = (key: string, fallback: string) => {
-    const value = t(key);
-    return value === key ? fallback : value;
-  };
-
-  const badge =
-    tab === 'pilot'
-      ? t('clubs_tab_pilot')
-      : tab === 'clubs'
-        ? t('clubs_tab_clubs')
-        : t('clubs_tab_ambassadors');
-
-  const supportLabel =
-    lang === 'ru'
-      ? 'Поддержи любимый клуб'
-      : lang === 'et'
-        ? 'Toeta oma lemmikklubi'
-        : 'Support your favourite club';
-
-  const supportDetailsLabel =
-    lang === 'ru'
-      ? 'Как это работает'
-      : lang === 'et'
-        ? 'Kuidas see toimib?'
-        : 'How it works';
-
-  const ambassadorActionLabel =
-    lang === 'ru'
-      ? 'Стать амбассадором'
-      : lang === 'et'
-        ? 'Hakka saadikuks'
-        : 'Become an ambassador';
-
-  const ambassadorModalTitle =
-    lang === 'ru'
-      ? 'Заявка амбассадора VIGRI'
-      : lang === 'et'
-        ? 'VIGRI saadiku avaldus'
-        : 'VIGRI ambassador application';
-
-  const ambassadorModalIntro =
-    lang === 'ru'
-      ? 'Расскажи о себе и о том, как ты хотел бы помогать клубам.'
-      : lang === 'et'
-        ? 'Räägi endast ja sellest, kuidas soovid klubisid aidata.'
-        : 'Tell us about yourself and how you would like to help clubs.';
-
-  const ambassadorCardTitles =
-    lang === 'ru'
-      ? [
-          'Находить клубы',
-          'Помогать подключиться',
-          'Представлять VIGRI',
-        ]
-      : lang === 'et'
-        ? [
-            'Leia klubisid',
-            'Aita liituda',
-            'Esinda VIGRIt',
-          ]
-        : [
-            'Find clubs',
-            'Help clubs join',
-            'Represent VIGRI',
-          ];
-
-  function pushWithTab(next: Tab) {
-    const params = new URLSearchParams(sp.toString());
-    params.set('tab', next);
-
-    const qs = params.toString();
-
-    router.push(`/clubs${qs ? `?${qs}` : ''}`, {
-      scroll: false,
-    });
-  }
-
-  useEffect(() => {
-    if (isAmbApplyOpen) {
-      ambFormRef.current?.focus();
-    }
-  }, [isAmbApplyOpen]);
+  const modalOpen =
+    isPilotOpen || isAmbassadorOpen || isGiftOpen;
 
   useEffect(() => {
     let cancelled = false;
@@ -170,14 +138,20 @@ export default function ClubsPage() {
       setPilotClubsLoading(true);
 
       try {
-        const res = await fetch('/api/pilot-clubs?limit=100', {
-          cache: 'no-store',
-        });
+        const response = await fetch(
+          '/api/pilot-clubs?limit=100',
+          { cache: 'no-store' }
+        );
 
-        const json = (await res.json()) as PilotClubsApiResponse;
+        if (!response.ok) {
+          throw new Error('Pilot clubs unavailable');
+        }
+
+        const data =
+          (await response.json()) as PilotClubsApiResponse;
 
         if (!cancelled) {
-          setPilotClubs(json.ok ? json.items : []);
+          setPilotClubs(data.ok ? data.items : []);
         }
       } catch {
         if (!cancelled) {
@@ -190,28 +164,56 @@ export default function ClubsPage() {
       }
     }
 
-    loadPilotClubs();
+    void loadPilotClubs();
 
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const clubFilters: Array<{
-    value: CategoryFilter;
-    label: string;
-  }> = [
-    { value: 'all', label: t('clubs_filter_all') },
-    { value: 'sport', label: t('clubs_filter_sport') },
-    { value: 'dance', label: t('clubs_filter_dance') },
-    { value: 'music', label: t('clubs_filter_music') },
-    { value: 'art', label: t('clubs_filter_art') },
-  ];
+  useEffect(() => {
+    if (!modalOpen) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsPilotOpen(false);
+        setIsAmbassadorOpen(false);
+        setIsGiftOpen(false);
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [modalOpen]);
+
+  function pushWithTab(next: Tab) {
+    const params = new URLSearchParams(
+      searchParams.toString()
+    );
+
+    params.set('tab', next);
+
+    router.push(`/clubs?${params.toString()}`, {
+      scroll: false,
+    });
+  }
+
+  const badge =
+    tab === 'clubs'
+      ? t('clubs_tab_clubs')
+      : tab === 'pilot'
+        ? t('clubs_tab_pilot')
+        : t('clubs_tab_ambassadors');
 
   const visibleClubs =
     clubFilter === 'all'
       ? pilotClubs
-      : pilotClubs.filter((club) => club.category === clubFilter);
+      : pilotClubs.filter(
+          (club) => club.category === clubFilter
+        );
 
   return (
     <>
@@ -222,32 +224,30 @@ export default function ClubsPage() {
           className="page-bg flex-1"
           style={{ minHeight: 'auto' }}
         >
-          <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8">
-
+          <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-7">
             {/* Page header */}
-            <header className="w-full">
-              <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+            <header>
+              <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
                 {badge}
               </p>
 
-              <h1 className="mt-2 text-xl leading-9 font-semibold tracking-tight text-zinc-900 lg:text-2xl">
+              <h1 className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 lg:text-2xl">
                 {t('clubs_title')}
               </h1>
 
-              <p className="mt-3 max-w-2xl text-sm text-zinc-600">
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-300">
                 {tab === 'ambassadors'
                   ? t('amb_intro')
                   : t('clubs_intro')}
               </p>
 
-              {/* Navigation and contextual actions */}
-              <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-3">
+              {/* Tabs and contextual actions */}
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
-                  className={
-                    tab === 'clubs'
-                      ? 'btn btn-primary'
-                      : 'btn btn-outline'
+                  className={tabClass(tab === 'clubs')}
+                  aria-current={
+                    tab === 'clubs' ? 'page' : undefined
                   }
                   onClick={() => pushWithTab('clubs')}
                 >
@@ -256,10 +256,9 @@ export default function ClubsPage() {
 
                 <button
                   type="button"
-                  className={
-                    tab === 'pilot'
-                      ? 'btn btn-primary'
-                      : 'btn btn-outline'
+                  className={tabClass(tab === 'pilot')}
+                  aria-current={
+                    tab === 'pilot' ? 'page' : undefined
                   }
                   onClick={() => pushWithTab('pilot')}
                 >
@@ -268,178 +267,192 @@ export default function ClubsPage() {
 
                 <button
                   type="button"
-                  className={
+                  className={tabClass(
                     tab === 'ambassadors'
-                      ? 'btn btn-primary'
-                      : 'btn btn-outline'
+                  )}
+                  aria-current={
+                    tab === 'ambassadors'
+                      ? 'page'
+                      : undefined
                   }
-                  onClick={() => pushWithTab('ambassadors')}
+                  onClick={() =>
+                    pushWithTab('ambassadors')
+                  }
                 >
                   {t('clubs_cta_ambassadors')}
                 </button>
 
-                {/* Club support */}
                 {tab === 'clubs' && (
                   <button
                     type="button"
                     onClick={() => setIsGiftOpen(true)}
+                    className={`${actionClass} ml-auto`}
                     aria-haspopup="dialog"
-                    className="ml-auto inline-flex shrink-0 items-center gap-2.5 rounded-full border border-teal-500/30 bg-teal-500/10 px-4 py-2.5 text-sm font-medium text-teal-700 transition hover:border-teal-500/60 hover:bg-teal-500/15 dark:text-teal-200"
                   >
-                    <svg
+                    <Heart
+                      size={18}
+                      strokeWidth={1.75}
                       aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      className="h-5 w-5 shrink-0"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
-                    </svg>
-                    <span>{supportLabel}</span>
+                    />
+                    {t('clubs_support_cta')}
                   </button>
                 )}
 
-                {/* Pilot application */}
                 {tab === 'pilot' && (
                   <button
+                    id="apply"
                     type="button"
-                    onClick={() => setIsApplyOpen(true)}
+                    onClick={() => setIsPilotOpen(true)}
+                    className={`${actionClass} ml-auto scroll-mt-24`}
                     aria-haspopup="dialog"
-                    className="ml-auto inline-flex shrink-0 items-center gap-2.5 rounded-full border border-teal-500/30 bg-teal-500/10 px-4 py-2.5 text-sm font-medium text-teal-700 transition hover:border-teal-500/60 hover:bg-teal-500/15 dark:text-teal-200"
                   >
-                    <svg
+                    <CirclePlus
+                      size={18}
+                      strokeWidth={1.75}
                       aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      className="h-5 w-5 shrink-0"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M12 5v14M5 12h14" />
-                      <circle cx="12" cy="12" r="9" />
-                    </svg>
-                    <span>{t('clubs_apply_title')}</span>
+                    />
+                    {t('clubs_cta_apply')}
                   </button>
                 )}
 
-                {/* Ambassador application */}
                 {tab === 'ambassadors' && (
                   <button
                     type="button"
-                    onClick={() => setIsAmbApplyOpen(true)}
+                    onClick={() =>
+                      setIsAmbassadorOpen(true)
+                    }
+                    className={`${actionClass} ml-auto`}
                     aria-haspopup="dialog"
-                    className="ml-auto inline-flex shrink-0 items-center gap-2.5 rounded-full border border-teal-500/30 bg-teal-500/10 px-4 py-2.5 text-sm font-medium text-teal-700 transition hover:border-teal-500/60 hover:bg-teal-500/15 dark:text-teal-200"
                   >
-                    <svg
+                    <UserRoundPlus
+                      size={18}
+                      strokeWidth={1.75}
                       aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      className="h-5 w-5 shrink-0"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <circle cx="9" cy="8" r="3" />
-                      <path d="M3.5 19v-1.5a5.5 5.5 0 0 1 11 0V19" />
-                      <path d="M18 9v8M14 13h8" />
-                    </svg>
-                    <span>{ambassadorActionLabel}</span>
+                    />
+                    {t('amb_cta_become')}
                   </button>
                 )}
               </div>
             </header>
 
-            {/* TAB: Pilot */}
+            {/* Pilot tab */}
             {tab === 'pilot' && (
-              <section className="w-full space-y-4">
-                <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  <article className="card h-full p-4">
-                    <h2 className="text-sm font-semibold text-zinc-800">
-                      {t('clubs_about_platform_title')}
-                    </h2>
-                    <p className="mt-2 text-[13px] leading-5 text-zinc-600">
-                      {t('clubs_about_platform_body')}
-                    </p>
-                  </article>
+              <section
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                aria-label={t('clubs_tab_pilot')}
+              >
+                <article className="card h-full p-4">
+                  <UsersRound
+                    size={20}
+                    strokeWidth={1.75}
+                    className="mb-3 text-teal-600 dark:text-teal-300"
+                    aria-hidden="true"
+                  />
 
-                  <article className="card h-full p-4">
-                    <h2 className="text-sm font-semibold text-zinc-800">
-                      {t('clubs_about_pilot_title')}
-                    </h2>
-                    <p className="mt-2 text-[13px] leading-5 text-zinc-600">
-                      {t('clubs_about_pilot_body')}
-                    </p>
-                  </article>
+                  <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                    {t('clubs_about_platform_title')}
+                  </h2>
 
-                  <article className="card h-full p-4">
-                    <h2 className="text-sm font-semibold text-zinc-800">
-                      {t('clubs_next_title')}
-                    </h2>
-                    <ul className="mt-2 space-y-2 text-[13px] leading-5 text-zinc-600">
-                      <li>• {t('clubs_next_1')}</li>
-                      <li>• {t('clubs_next_2')}</li>
-                      <li>• {t('clubs_next_3')}</li>
-                    </ul>
-                  </article>
-                </div>
+                  <p className="mt-2 text-[13px] leading-5 text-zinc-600 dark:text-zinc-300">
+                    {t('clubs_about_platform_body')}
+                  </p>
+                </article>
+
+                <article className="card h-full p-4">
+                  <FlaskConical
+                    size={20}
+                    strokeWidth={1.75}
+                    className="mb-3 text-teal-600 dark:text-teal-300"
+                    aria-hidden="true"
+                  />
+
+                  <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                    {t('clubs_about_pilot_title')}
+                  </h2>
+
+                  <p className="mt-2 text-[13px] leading-5 text-zinc-600 dark:text-zinc-300">
+                    {t('clubs_about_pilot_body')}
+                  </p>
+                </article>
+
+                <article className="card h-full p-4">
+                  <ClipboardList
+                    size={20}
+                    strokeWidth={1.75}
+                    className="mb-3 text-teal-600 dark:text-teal-300"
+                    aria-hidden="true"
+                  />
+
+                  <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                    {t('clubs_next_title')}
+                  </h2>
+
+                  <ul className="mt-2 space-y-1.5 text-[13px] leading-5 text-zinc-600 dark:text-zinc-300">
+                    <li>• {t('clubs_next_1')}</li>
+                    <li>• {t('clubs_next_2')}</li>
+                    <li>• {t('clubs_next_3')}</li>
+                  </ul>
+                </article>
               </section>
             )}
 
-            {/* TAB: Clubs */}
+            {/* Clubs tab */}
             {tab === 'clubs' && (
-              <section className="w-full space-y-4">
-                <h2 className="text-sm font-semibold text-zinc-800">
+              <section
+                className="space-y-4"
+                aria-labelledby="clubs-list-heading"
+              >
+                <h2
+                  id="clubs-list-heading"
+                  className="text-sm font-semibold text-zinc-900 dark:text-zinc-100"
+                >
                   {t('clubs_pilot_title')}
                 </h2>
 
-                <div className="flex flex-wrap gap-2">
-                  {clubFilters.map((filter) => (
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="group"
+                  aria-label={t('clubs_pilot_title')}
+                >
+                  {FILTERS.map(({ value, label }) => (
                     <button
-                      key={filter.value}
+                      key={value}
                       type="button"
-                      className={
-                        clubFilter === filter.value
-                          ? 'btn btn-primary'
-                          : 'btn btn-outline'
+                      className={tabClass(
+                        clubFilter === value
+                      )}
+                      aria-pressed={clubFilter === value}
+                      onClick={() =>
+                        setClubFilter(value)
                       }
-                      onClick={() => setClubFilter(filter.value)}
                     >
-                      {filter.label}
+                      {t(label)}
                     </button>
                   ))}
                 </div>
 
                 {pilotClubsLoading ? (
-                  <article className="card p-4 sm:p-5">
-                    <p className="text-sm text-zinc-600">
-                      Loading…
-                    </p>
-                  </article>
+                  <div
+                    className="card p-4 text-sm text-zinc-600 dark:text-zinc-300"
+                    role="status"
+                  >
+                    {t('clubs_loading')}
+                  </div>
                 ) : pilotClubs.length === 0 ? (
-                  <article className="card p-4 sm:p-5">
-                    <p className="text-sm text-zinc-600">
-                      {t('clubs_pilot_empty')}
-                    </p>
-                  </article>
+                  <div className="card p-4 text-sm text-zinc-600 dark:text-zinc-300">
+                    {t('clubs_pilot_empty')}
+                  </div>
                 ) : visibleClubs.length === 0 ? (
-                  <article className="card p-4 sm:p-5">
-                    <p className="text-sm text-zinc-600">
-                      {t('clubs_filter_empty')}
-                    </p>
-                  </article>
+                  <div className="card p-4 text-sm text-zinc-600 dark:text-zinc-300">
+                    {t('clubs_filter_empty')}
+                  </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                  <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
                     {visibleClubs.map((club) => (
                       <ClubCard
                         key={club.id}
                         club={club}
-                        safeT={safeT}
+                        t={t}
                         lang={lang}
                       />
                     ))}
@@ -448,105 +461,76 @@ export default function ClubsPage() {
               </section>
             )}
 
-            {/* TAB: Ambassadors */}
+            {/* Ambassadors tab */}
             {tab === 'ambassadors' && (
-              <section className="w-full space-y-4">
+              <section
+                className="space-y-4"
+                aria-label={t('clubs_tab_ambassadors')}
+              >
                 <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
-
-                  {/* Find clubs */}
                   <article className="card h-full p-4">
-                    <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-300">
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        className="h-[18px] w-[18px]"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <circle cx="10.8" cy="10.8" r="6.3" />
-                        <path d="m15.4 15.4 5 5" />
-                      </svg>
-                    </div>
+                    <Search
+                      size={20}
+                      strokeWidth={1.75}
+                      className="mb-3 text-teal-600 dark:text-teal-300"
+                      aria-hidden="true"
+                    />
 
-                    <h2 className="text-sm font-semibold text-zinc-800">
-                      {ambassadorCardTitles[0]}
+                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      {t('amb_card_find')}
                     </h2>
 
-                    <p className="mt-2 text-[13px] leading-5 text-zinc-600">
+                    <p className="mt-2 text-[13px] leading-5 text-zinc-600 dark:text-zinc-300">
                       {t('amb_task_1')}
                     </p>
                   </article>
 
-                  {/* Help clubs join */}
                   <article className="card h-full p-4">
-                    <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-300">
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        className="h-[18px] w-[18px]"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M4 13.5 9.5 19 20 8.5" />
-                        <path d="M5 5h14" />
-                      </svg>
-                    </div>
+                    <BadgeCheck
+                      size={20}
+                      strokeWidth={1.75}
+                      className="mb-3 text-teal-600 dark:text-teal-300"
+                      aria-hidden="true"
+                    />
 
-                    <h2 className="text-sm font-semibold text-zinc-800">
-                      {ambassadorCardTitles[1]}
+                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      {t('amb_card_help')}
                     </h2>
 
-                    <p className="mt-2 text-[13px] leading-5 text-zinc-600">
+                    <p className="mt-2 text-[13px] leading-5 text-zinc-600 dark:text-zinc-300">
                       {t('amb_task_2')}
                     </p>
                   </article>
 
-                  {/* Local representative */}
                   <article className="card h-full p-4">
-                    <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-300">
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        className="h-[18px] w-[18px]"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
-                        <circle cx="12" cy="10" r="2.5" />
-                      </svg>
-                    </div>
+                    <MapPin
+                      size={20}
+                      strokeWidth={1.75}
+                      className="mb-3 text-teal-600 dark:text-teal-300"
+                      aria-hidden="true"
+                    />
 
-                    <h2 className="text-sm font-semibold text-zinc-800">
-                      {ambassadorCardTitles[2]}
+                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      {t('amb_card_represent')}
                     </h2>
 
-                    <p className="mt-2 text-[13px] leading-5 text-zinc-600">
+                    <p className="mt-2 text-[13px] leading-5 text-zinc-600 dark:text-zinc-300">
                       {t('amb_task_3')}
                     </p>
                   </article>
                 </div>
 
-                {/* Only show confirmed ambassadors when available */}
                 {AMBASSADORS.length > 0 && (
                   <div className="space-y-3">
-                    <h2 className="text-sm font-semibold text-zinc-800">
+                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                       {t('amb_list_title')}
                     </h2>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {AMBASSADORS.map((a) => (
+                      {AMBASSADORS.map((ambassador) => (
                         <AmbassadorCard
-                          key={a.name}
-                          a={a}
+                          key={ambassador.name}
+                          a={ambassador}
                         />
                       ))}
                     </div>
@@ -559,148 +543,142 @@ export default function ClubsPage() {
       </div>
 
       {/* Pilot application modal */}
-      <div
-        className={
-          isApplyOpen
-            ? 'fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-3 sm:p-5'
-            : 'hidden'
-        }
-        aria-hidden={!isApplyOpen}
-        onClick={() => setIsApplyOpen(false)}
-      >
+      {isPilotOpen && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="pilot-modal-title"
-          className="card my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto rounded-xl p-4 sm:max-h-[calc(100dvh-2.5rem)] sm:p-5"
-          onClick={(e) => e.stopPropagation()}
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-3 sm:p-5"
+          onClick={() => setIsPilotOpen(false)}
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2
-                id="pilot-modal-title"
-                className="text-base font-semibold text-zinc-900"
-              >
-                {t('clubs_apply_title')}
-              </h2>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pilot-application-title"
+            className="card my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto rounded-xl p-4 sm:max-h-[calc(100dvh-2.5rem)] sm:p-5"
+            onClick={(event) =>
+              event.stopPropagation()
+            }
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="pilot-application-title"
+                  className="text-base font-semibold text-zinc-900 dark:text-zinc-100"
+                >
+                  {t('clubs_apply_title')}
+                </h2>
 
-              <p className="mt-1 text-xs leading-5 text-zinc-600">
-                {t('clubs_apply_intro')}
-              </p>
+                <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-300">
+                  {t('clubs_apply_intro')}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className={subtleButtonClass}
+                onClick={() => setIsPilotOpen(false)}
+                aria-label={t('clubs_form_collapse')}
+                title={t('clubs_form_collapse')}
+              >
+                <X
+                  size={17}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsApplyOpen(false)}
-              aria-label={t('clubs_form_collapse')}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-500/30 text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                className="h-4 w-4"
-                aria-hidden="true"
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                className="text-xs text-zinc-500 underline underline-offset-2 dark:text-zinc-400"
+                onClick={() =>
+                  setPilotFormKey((key) => key + 1)
+                }
               >
-                <path d="M5 5l14 14M19 5 5 19" />
-              </svg>
-            </button>
-          </div>
+                {t('clubs_form_reset')}
+              </button>
+            </div>
 
-          <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              className="text-xs text-zinc-500 underline underline-offset-2"
-              onClick={() => setApplyFormKey((k) => k + 1)}
-            >
-              {t('clubs_form_reset')}
-            </button>
-          </div>
-
-          <div className="mt-3">
-            <ClubPilotForm
-              key={`club-${applyFormKey}`}
-              t={t}
-              preferredLang={lang}
-            />
+            <div className="mt-3">
+              <ClubPilotForm
+                key={`pilot-${pilotFormKey}`}
+                t={t}
+                preferredLang={lang}
+              />
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Ambassador application modal */}
-      <div
-        className={
-          isAmbApplyOpen
-            ? 'fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-3 sm:p-5'
-            : 'hidden'
-        }
-        aria-hidden={!isAmbApplyOpen}
-        onClick={() => setIsAmbApplyOpen(false)}
-      >
+      {isAmbassadorOpen && (
         <div
-          ref={ambFormRef}
-          tabIndex={-1}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="ambassador-modal-title"
-          className="card my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto rounded-xl p-4 sm:max-h-[calc(100dvh-2.5rem)] sm:p-5"
-          onClick={(e) => e.stopPropagation()}
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-3 sm:p-5"
+          onClick={() =>
+            setIsAmbassadorOpen(false)
+          }
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2
-                id="ambassador-modal-title"
-                className="text-base font-semibold text-zinc-900"
-              >
-                {ambassadorModalTitle}
-              </h2>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ambassador-application-title"
+            className="card my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto rounded-xl p-4 sm:max-h-[calc(100dvh-2.5rem)] sm:p-5"
+            onClick={(event) =>
+              event.stopPropagation()
+            }
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="ambassador-application-title"
+                  className="text-base font-semibold text-zinc-900 dark:text-zinc-100"
+                >
+                  {t('amb_apply_title')}
+                </h2>
 
-              <p className="mt-1 text-xs leading-5 text-zinc-600">
-                {ambassadorModalIntro}
-              </p>
+                <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-300">
+                  {t('amb_apply_intro')}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className={subtleButtonClass}
+                onClick={() =>
+                  setIsAmbassadorOpen(false)
+                }
+                aria-label={t('clubs_form_collapse')}
+                title={t('clubs_form_collapse')}
+              >
+                <X
+                  size={17}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsAmbApplyOpen(false)}
-              aria-label={t('clubs_form_collapse')}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-500/30 text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                className="h-4 w-4"
-                aria-hidden="true"
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                className="text-xs text-zinc-500 underline underline-offset-2 dark:text-zinc-400"
+                onClick={() =>
+                  setAmbassadorFormKey((key) => key + 1)
+                }
               >
-                <path d="M5 5l14 14M19 5 5 19" />
-              </svg>
-            </button>
-          </div>
+                {t('clubs_form_reset')}
+              </button>
+            </div>
 
-          <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              className="text-xs text-zinc-500 underline underline-offset-2"
-              onClick={() => setAmbFormKey((k) => k + 1)}
-            >
-              {t('clubs_form_reset')}
-            </button>
-          </div>
-
-          <div className="mt-3 [&_form]:space-y-3 [&_form>div.grid]:gap-x-3 [&_form>div.grid]:gap-y-2.5 [&_form_input:not([type=checkbox])]:rounded-lg [&_form_input:not([type=checkbox])]:py-1.5 [&_form_textarea]:rounded-lg">
-            <AmbassadorForm
-              key={`amb-${ambFormKey}`}
-              t={t}
-              preferredLang={lang}
-            />
+            <div className="mt-3">
+              <AmbassadorForm
+                key={`ambassador-${ambassadorFormKey}`}
+                t={t}
+                preferredLang={lang}
+              />
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Club support modal */}
       {isGiftOpen && (
@@ -711,45 +689,41 @@ export default function ClubsPage() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="gift-modal-title"
-            className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-3 shadow-2xl sm:max-h-[calc(100dvh-2.5rem)] sm:p-4"
-            onClick={(e) => e.stopPropagation()}
+            aria-labelledby="club-gift-title"
+            className="card my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-xl p-4 shadow-2xl sm:max-h-[calc(100dvh-2.5rem)] sm:p-5"
+            onClick={(event) =>
+              event.stopPropagation()
+            }
           >
             <div className="flex items-start justify-between gap-3">
               <h2
-                id="gift-modal-title"
-                className="text-base font-semibold leading-6 text-zinc-900"
+                id="club-gift-title"
+                className="text-base font-semibold text-zinc-900 dark:text-zinc-100"
               >
                 {t('clubs_gift_title')}
               </h2>
 
               <button
                 type="button"
+                className={subtleButtonClass}
                 onClick={() => setIsGiftOpen(false)}
                 aria-label={t('clubs_form_collapse')}
                 title={t('clubs_form_collapse')}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300 text-zinc-600 transition hover:text-zinc-900 dark:border-zinc-600"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  className="h-4 w-4"
+                <X
+                  size={17}
+                  strokeWidth={1.75}
                   aria-hidden="true"
-                >
-                  <path d="M5 5l14 14M19 5 5 19" />
-                </svg>
+                />
               </button>
             </div>
 
-            <details className="mt-2 rounded-lg border border-zinc-200 px-3 py-2 text-zinc-600 dark:border-zinc-700">
-              <summary className="cursor-pointer text-xs font-medium">
-                {supportDetailsLabel}
+            <details className="mt-3 rounded-lg border border-zinc-200 px-3 py-2 dark:border-zinc-700">
+              <summary className="cursor-pointer text-xs font-medium text-zinc-700 dark:text-zinc-200">
+                {t('clubs_support_how')}
               </summary>
 
-              <p className="mt-2 text-xs leading-5">
+              <p className="mt-2 text-xs leading-5 text-zinc-600 dark:text-zinc-300">
                 {t('clubs_gift_body')}
               </p>
             </details>
@@ -772,59 +746,110 @@ export default function ClubsPage() {
 
 function ClubCard({
   club,
-  safeT,
+  t,
   lang,
 }: {
   club: Club;
-  safeT: (key: string, fallback: string) => string;
+  t: Translate;
   lang: string;
 }) {
   const [isPhotoOpen, setIsPhotoOpen] = useState(false);
   const [isMobileExpanded, setIsMobileExpanded] = useState(false);
 
-  const quoteText = (() => {
-    if (lang === 'ru') {
-      return club.quoteRu || club.quote || club.quoteEn || club.quoteEt || null;
-    }
-    if (lang === 'et') {
-      return club.quoteEt || club.quote || club.quoteEn || club.quoteRu || null;
-    }
-    return club.quoteEn || club.quote || club.quoteRu || club.quoteEt || null;
-  })();
+  const quoteText =
+    lang === 'ru'
+      ? club.quoteRu || club.quote || club.quoteEn || club.quoteEt
+      : lang === 'et'
+        ? club.quoteEt || club.quote || club.quoteEn || club.quoteRu
+        : club.quoteEn || club.quote || club.quoteRu || club.quoteEt;
+
+  const hasPhoto = Boolean(club.pilotPhotoUrl);
+  const hasLinks = Boolean(
+    club.website || club.instagram || club.email
+  );
 
   const showSupportStats =
     typeof club.nftCount === 'number' ||
     typeof club.vigriAllocation === 'number';
 
-  const hasPhoto = Boolean(club.pilotPhotoUrl);
-  const hasLinks = Boolean(club.website || club.instagram || club.email);
+  const pilotSinceText = (() => {
+    const match = /^(\d{4})-(\d{2})$/.exec(
+      club.pilotSinceMonth || ''
+    );
 
-  const hasExpandableContent =
-    hasPhoto || hasLinks || showSupportStats || Boolean(quoteText);
+    if (!match) return null;
 
-  const verifiedLabel = safeT(
-    'clubs_club_verified_label',
-    'Verified in person'
-  );
+    const month = Number(match[2]) - 1;
+
+    if (month < 0 || month > 11) return null;
+
+    const date = new Date(
+      Date.UTC(Number(match[1]), month, 1)
+    );
+
+    const locale =
+      lang === 'ru'
+        ? 'ru-RU'
+        : lang === 'et'
+          ? 'et-EE'
+          : 'en-US';
+
+    const monthYear = new Intl.DateTimeFormat(locale, {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(date);
+
+    return `${t('clubs_pilot_date_label')}: ${monthYear}`;
+  })();
+
+  useEffect(() => {
+    if (!isPhotoOpen) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsPhotoOpen(false);
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isPhotoOpen]);
 
   const pilotLabel =
-    club.pilotBadge || safeT('clubs_tab_pilot', 'Pilot club');
+    club.pilotBadge || t('clubs_tab_pilot');
 
-  const isEstonia = ['ee', 'estonia', 'eesti', 'эстония'].includes(
+  const pilotTooltip = [
+    pilotLabel,
+    pilotSinceText,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const isEstonia = [
+    'ee',
+    'est',
+    'estonia',
+    'eesti',
+  ].includes(
     (club.country || '').trim().toLowerCase()
   );
 
-  const countryLabel =
-    lang === 'ru'
-      ? 'Эстония'
-      : lang === 'et'
-        ? 'Eesti'
-        : 'Estonia';
+  const hasExpandableContent =
+    hasPhoto ||
+    hasLinks ||
+    Boolean(quoteText) ||
+    Boolean(pilotSinceText);
 
+  // The same Fan Room content on desktop and mobile.
+  // Only its dimensions adapt to smaller screens.
   const fanRoom = showSupportStats ? (
-    <div className="flex w-[150px] max-w-full items-center gap-1 rounded-lg bg-gradient-to-r from-transparent to-teal-500/12 px-1.5 py-2 dark:from-transparent dark:to-teal-300/10">
+    <div className="flex w-[122px] max-w-full items-center gap-1 rounded-lg bg-gradient-to-r from-transparent to-teal-500/10 px-1.5 py-2 min-[360px]:w-[140px] sm:w-[150px] dark:to-teal-300/10">
       <div
-        className="relative h-11 w-[53px] shrink-0 translate-x-1"
+        className="relative h-10 w-[43px] shrink-0 min-[360px]:w-[50px] sm:h-11 sm:w-[56px]"
         aria-hidden="true"
       >
         <Image
@@ -832,15 +857,16 @@ function ClubCard({
           alt=""
           fill
           unoptimized
-          sizes="53px"
+          sizes="(min-width: 640px) 56px, (min-width: 360px) 50px, 43px"
           className="object-contain object-right dark:hidden"
         />
+
         <Image
           src="/images/clubs/fan-room_black.png"
           alt=""
           fill
           unoptimized
-          sizes="53px"
+          sizes="(min-width: 640px) 56px, (min-width: 360px) 50px, 43px"
           className="hidden object-contain object-right dark:block"
         />
       </div>
@@ -848,25 +874,15 @@ function ClubCard({
       <div className="flex min-w-0 flex-1 flex-col items-end gap-1.5 text-right leading-none text-zinc-700 dark:text-zinc-100">
         {typeof club.nftCount === 'number' && (
           <div className="flex items-center gap-1 whitespace-nowrap">
-            <svg
-              viewBox="0 0 24 24"
-              className="h-3.5 w-3.5 shrink-0"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
+            <ImageIcon
+              size={14}
+              strokeWidth={1.75}
+              className="shrink-0"
               aria-hidden="true"
-            >
-              <rect x="4" y="4" width="16" height="16" rx="3" />
-              <path
-                d="m8 15 3-3 2 2 3-4 3 5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="9" cy="9" r="1.2" fill="currentColor" />
-            </svg>
+            />
 
             <span className="text-[10px]">
-              {safeT('clubs_club_nft_label', 'NFT')}:
+              {t('clubs_club_nft_label')}:
             </span>
 
             <span className="text-[11px] font-semibold tabular-nums">
@@ -878,7 +894,13 @@ function ClubCard({
         {typeof club.vigriAllocation === 'number' && (
           <div className="flex flex-col items-end gap-0.5">
             <span className="text-[11px] font-semibold tabular-nums">
-              {club.vigriAllocation.toLocaleString()}
+              {club.vigriAllocation.toLocaleString(
+                lang === 'ru'
+                  ? 'ru-RU'
+                  : lang === 'et'
+                    ? 'et-EE'
+                    : 'en-US'
+              )}
             </span>
 
             <span className="inline-flex items-center gap-1 text-[10px] font-medium">
@@ -902,6 +924,7 @@ function ClubCard({
   return (
     <>
       <article className="card min-w-0 overflow-hidden p-0">
+        {/* Club information and photo */}
         <div
           className={
             hasPhoto
@@ -910,147 +933,90 @@ function ClubCard({
           }
         >
           <div className="min-w-0 p-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <h3 className="min-w-0 text-base font-semibold leading-tight tracking-tight text-zinc-900">
+            {/* Club name, verification and mobile expansion */}
+            <div className="relative flex min-h-8 min-w-0 items-center gap-2">
+              <h3 className="min-w-0 text-base font-semibold leading-tight tracking-tight text-zinc-900 dark:text-zinc-100">
                 {club.name}
               </h3>
 
-              <div className="flex shrink-0 items-center gap-2">
-                {club.verifiedInPerson && (
-                  <span
-                    role="img"
-                    title={verifiedLabel}
-                    aria-label={verifiedLabel}
-                    className="inline-flex h-5 w-5 items-center justify-center text-sky-400"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="h-[18px] w-[18px]"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M3.85 8.62a4 4 0 0 1 4.77-4.77 4 4 0 0 1 6.76 0 4 4 0 0 1 4.77 4.77 4 4 0 0 1 0 6.76 4 4 0 0 1-4.77 4.77 4 4 0 0 1-6.76 0 4 4 0 0 1-4.77-4.77 4 4 0 0 1 0-6.76Z" />
-                      <path d="m9 12 2 2 4-4" />
-                    </svg>
-                  </span>
-                )}
-
-                {(club.pilotBadge || club.pilotSinceMonth) && (
-                  <span
-                    role="img"
-                    title={pilotLabel}
-                    aria-label={pilotLabel}
-                    className="inline-flex h-5 w-5 items-center justify-center text-emerald-400"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="h-[18px] w-[18px]"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M9 3h6" />
-                      <path d="M10 3v6.2L4.6 18a2 2 0 0 0 1.7 3h11.4a2 2 0 0 0 1.7-3L14 9.2V3" />
-                      <path d="M7.5 16h9" />
-                    </svg>
-                  </span>
-                )}
-              </div>
-
-              {hasExpandableContent && (
-                <button
-                  type="button"
-                  onClick={() => setIsMobileExpanded((v) => !v)}
-                  aria-expanded={isMobileExpanded}
-                  aria-label={
-                    isMobileExpanded
-                      ? 'Collapse club card'
-                      : 'Expand club card'
-                  }
-                  className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 md:hidden"
+              {club.verifiedInPerson && (
+                <span
+                  title={t('clubs_club_verified_label')}
+                  aria-label={t('clubs_club_verified_label')}
+                  role="img"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-sky-500 dark:text-sky-400"
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="h-5 w-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                  <BadgeCheck
+                    size={19}
+                    strokeWidth={1.75}
                     aria-hidden="true"
-                  >
-                    <path d="M5 7h14M5 12h14M5 17h14" />
-                    <path
-                      d={
-                        isMobileExpanded
-                          ? 'm9 21 3-3 3 3'
-                          : 'm9 19 3 3 3-3'
-                      }
-                    />
-                  </svg>
-                </button>
+                  />
+                </span>
+              )}
+
+              {(club.pilotBadge || club.pilotSinceMonth) && (
+                <span
+                  title={pilotTooltip}
+                  aria-label={pilotTooltip}
+                  role="img"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-emerald-500 dark:text-emerald-400"
+                >
+                  <FlaskConical
+                    size={19}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </span>
               )}
             </div>
 
-            <div className="mt-2 flex min-w-0 items-start gap-2">
-              <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-xl">
+            {/* Logo, club details and Fan Room */}
+            <div className="relative mt-2 flex min-w-0 items-start gap-1.5 pr-10 sm:gap-2 md:pr-0">
+              <div className="flex h-[64px] w-[64px] shrink-0 items-center justify-center overflow-hidden rounded-xl min-[360px]:h-[76px] min-[360px]:w-[76px]">
                 {club.logoUrl ? (
                   <Image
                     src={club.logoUrl}
-                    alt={club.logoAlt || `${club.name} logo`}
+                    alt={club.logoAlt || club.name}
                     width={76}
                     height={76}
                     unoptimized
                     className="h-full w-full object-contain"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center rounded-xl bg-zinc-100 text-xl font-semibold text-zinc-700">
-                    {club.name.trim().slice(0, 1).toUpperCase()}
+                  <div className="flex h-full w-full items-center justify-center rounded-xl bg-zinc-100 text-xl font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                    {club.name
+                      .trim()
+                      .slice(0, 1)
+                      .toUpperCase()}
                   </div>
                 )}
               </div>
 
               <div className="min-w-0 flex-1 pt-1">
                 {club.category && (
-                  <div className="text-[13px] font-medium capitalize leading-5 text-zinc-700">
-                    {club.category}
+                  <div className="text-[12px] font-medium leading-5 text-zinc-700 sm:text-[13px] dark:text-zinc-300">
+                    {t(`clubs_filter_${club.category}`)}
                   </div>
                 )}
 
                 {club.city && (
-                  <div className="mt-1 text-[13px] leading-[1.35] text-zinc-500">
+                  <div className="mt-1 text-[12px] leading-[1.35] text-zinc-500 sm:text-[13px] dark:text-zinc-400">
                     {club.city}
                   </div>
                 )}
 
                 {club.country && (
-                  <div className="mt-1 text-[13px] leading-[1.2] text-zinc-500">
+                  <div className="mt-1 text-[12px] leading-4 text-zinc-500 sm:text-[13px] dark:text-zinc-400">
                     {isEstonia ? (
                       <span
                         role="img"
-                        title={countryLabel}
-                        aria-label={countryLabel}
-                        className="inline-flex cursor-help items-center"
+                        title={t('clubs_country_estonia')}
+                        aria-label={t('clubs_country_estonia')}
+                        className="inline-flex h-[12px] w-[19px] flex-col overflow-hidden rounded-[2px] border border-zinc-500/30 align-middle"
                       >
-                        <svg
-                          viewBox="0 0 30 18"
-                          width="24"
-                          height="15"
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="overflow-hidden rounded-[2px] ring-1 ring-white/20"
-                          aria-hidden="true"
-                        >
-                          <rect x="0" y="0" width="30" height="6" fill="#4891D9" />
-                          <rect x="0" y="6" width="30" height="6" fill="#000000" />
-                          <rect x="0" y="12" width="30" height="6" fill="#FFFFFF" />
-                        </svg>
+                        <span className="h-1/3 bg-[#4891d9]" />
+                        <span className="h-1/3 bg-black" />
+                        <span className="h-1/3 bg-white" />
                       </span>
                     ) : (
                       club.country
@@ -1060,12 +1026,60 @@ function ClubCard({
               </div>
 
               {showSupportStats && (
-                <div className="hidden shrink-0 -translate-x-2 sm:block">
+                <div className="min-w-0 shrink-0">
                   {fanRoom}
                 </div>
               )}
+
+              {hasExpandableContent && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setIsMobileExpanded((open) => !open)
+                  }
+                  aria-expanded={isMobileExpanded}
+                  aria-label={t(
+                    isMobileExpanded
+                      ? 'clubs_card_collapse'
+                      : 'clubs_card_expand'
+                  )}
+                  className="absolute right-0 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center text-zinc-400 transition-colors hover:text-teal-600 md:hidden dark:text-zinc-300 dark:hover:text-teal-300"
+                >
+                  <svg
+                    viewBox="0 0 24 30"
+                    className="h-7 w-7"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    {isMobileExpanded ? (
+                      <>
+                        <path d="M7 9L12 4L17 9" />
+                        <path d="M4 12H20" />
+                        <path d="M4 16H20" />
+                        <path d="M4 20H20" />
+                        <path d="M4 24H20" />
+                        <path d="M4 28H20" />
+                      </>
+                    ) : (
+                      <>
+                        <path d="M4 3H20" />
+                        <path d="M4 7H20" />
+                        <path d="M4 11H20" />
+                        <path d="M4 15H20" />
+                        <path d="M4 19H20" />
+                        <path d="M7 23L12 28L17 23" />
+                      </>
+                    )}
+                  </svg>
+                </button>
+              )}
             </div>
 
+            {/* Contact links, available when expanded on mobile */}
             {hasLinks && (
               <div
                 className={`${
@@ -1076,10 +1090,10 @@ function ClubCard({
                   <a
                     href={club.website}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="underline underline-offset-2"
                   >
-                    Website
+                    {t('clubs_link_website')}
                   </a>
                 )}
 
@@ -1087,7 +1101,7 @@ function ClubCard({
                   <a
                     href={club.instagram}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="underline underline-offset-2"
                   >
                     Instagram
@@ -1105,32 +1119,25 @@ function ClubCard({
               </div>
             )}
 
-            {showSupportStats && !isMobileExpanded && (
-              <div className="mt-2 flex flex-wrap gap-3 text-xs text-zinc-500 sm:hidden">
-                {typeof club.nftCount === 'number' && (
-                  <span>NFT: {club.nftCount}</span>
-                )}
-
-                {typeof club.vigriAllocation === 'number' && (
-                  <span>
-                    $VIGRI: {club.vigriAllocation.toLocaleString()}
-                  </span>
-                )}
-              </div>
-            )}
-
-            {showSupportStats && isMobileExpanded && (
-              <div className="mt-2 sm:hidden">
-                {fanRoom}
+            {/* Pilot participation date */}
+            {isMobileExpanded && pilotSinceText && (
+              <div className="mt-2 flex items-center gap-1.5 text-[11px] leading-4 text-zinc-500 md:hidden dark:text-zinc-400">
+                <CalendarDays
+                  size={13}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                {pilotSinceText}
               </div>
             )}
           </div>
 
+          {/* Club photo */}
           {hasPhoto && (
             <button
               type="button"
               onClick={() => setIsPhotoOpen(true)}
-              aria-label={`Open ${club.name} photo`}
+              aria-label={`${t('clubs_photo_open_label')}: ${club.name}`}
               className={`${
                 isMobileExpanded ? 'block' : 'hidden'
               } group relative w-full self-start overflow-hidden bg-zinc-950 text-left md:block`}
@@ -1138,7 +1145,7 @@ function ClubCard({
               <div className="relative aspect-[4/3] w-full">
                 <Image
                   src={club.pilotPhotoUrl!}
-                  alt={club.pilotPhotoAlt || `${club.name} photo`}
+                  alt={club.pilotPhotoAlt || club.name}
                   fill
                   unoptimized
                   sizes="(max-width: 767px) 100vw, 206px"
@@ -1146,8 +1153,8 @@ function ClubCard({
                 />
               </div>
 
-              <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/50 px-2 py-1 text-[10px] font-medium text-white">
-                View
+              <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/55 px-2 py-1 text-[10px] font-medium text-white">
+                {t('clubs_photo_view')}
               </span>
 
               {club.pilotPhotoCaption && (
@@ -1159,6 +1166,7 @@ function ClubCard({
           )}
         </div>
 
+        {/* Club description below the photo */}
         {quoteText && (
           <div
             className={`${
@@ -1172,33 +1180,42 @@ function ClubCard({
               “
             </span>
 
-            <p className="min-w-0 flex-1 text-justify text-[13px] leading-[1.45] text-zinc-700">
+            <p className="min-w-0 flex-1 text-justify text-[13px] leading-[1.45] text-zinc-700 dark:text-zinc-300">
               {quoteText}
             </p>
           </div>
         )}
       </article>
 
+      {/* Fullscreen photo */}
       {hasPhoto && isPhotoOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           onClick={() => setIsPhotoOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${t('clubs_photo_open_label')}: ${club.name}`}
             className="relative max-h-[90vh] max-w-6xl"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
           >
             <button
               type="button"
-              className="absolute right-3 top-3 z-10 rounded-full bg-black/60 px-3 py-1.5 text-sm text-white"
+              className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-black/70 px-3 py-1.5 text-xs text-white"
               onClick={() => setIsPhotoOpen(false)}
             >
-              Close
+              <X
+                size={16}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              {t('clubs_photo_close')}
             </button>
 
             <Image
               src={club.pilotPhotoUrl!}
-              alt={club.pilotPhotoAlt || `${club.name} photo`}
+              alt={club.pilotPhotoAlt || club.name}
               width={1600}
               height={1200}
               unoptimized
@@ -1217,41 +1234,40 @@ function AmbassadorCard({
   a: Ambassador;
 }) {
   return (
-    <article className="card p-4 sm:p-5">
-      <div className="flex gap-3">
-        <div className="mt-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-zinc-100 text-sm font-semibold text-zinc-700">
-          {a.name.trim().slice(0, 1).toUpperCase()}
+    <article className="card p-4">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-sm font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+          {a.name
+            .trim()
+            .slice(0, 1)
+            .toUpperCase()}
         </div>
 
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="text-sm font-semibold text-zinc-800">
-              {a.name}
-            </h3>
+          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            {a.name}
+          </h3>
 
-            {a.location ? (
-              <span className="text-xs text-zinc-500">
-                • {a.location}
-              </span>
-            ) : null}
-          </div>
+          {a.location && (
+            <p className="mt-1 text-xs text-zinc-500">
+              {a.location}
+            </p>
+          )}
 
-          <p className="mt-2 text-sm text-zinc-600">
+          <p className="mt-2 text-[13px] leading-5 text-zinc-600 dark:text-zinc-300">
             “{a.quote}”
           </p>
 
-          {a.social ? (
-            <div className="mt-3 text-xs">
-              <a
-                href={a.social}
-                target="_blank"
-                rel="noreferrer"
-                className="break-all underline underline-offset-2"
-              >
-                {a.social}
-              </a>
-            </div>
-          ) : null}
+          {a.social && (
+            <a
+              href={a.social}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 block break-all text-xs underline underline-offset-2"
+            >
+              {a.social}
+            </a>
+          )}
         </div>
       </div>
     </article>

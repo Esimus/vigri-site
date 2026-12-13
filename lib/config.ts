@@ -26,7 +26,7 @@ const EnvSchema = z.object({
     .default("https://arweave.net/ii-tUAV4V1SloIb2fQ0XPB0G1Q2T2YJ8lYYYVCjdxR0"),
 
   NEXT_PUBLIC_TELEGRAM_URL: z.string().url().default("https://t.me/cryptovigri"),
-  NEXT_PUBLIC_X_URL: z.string().url().default("https://x.com/"),
+  NEXT_PUBLIC_X_URL: z.string().url().default("https://x.com/VigriCrypto"),
   NEXT_PUBLIC_DISCORD_URL: z.string().url().default("https://discord.gg/6YHJwsdE92"),
   NEXT_PUBLIC_GITHUB_URL: z.string().url().default("https://github.com/Esimus/vigri"),
   NEXT_PUBLIC_DEX_URL: z.string().default("#"),

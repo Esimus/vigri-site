@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+
 import {
   BookOpen,
   Braces,
@@ -19,6 +20,7 @@ import {
 import PublicHeader from '@/components/layout/PublicHeader';
 import { TokenAllocation } from '@/components/TokenParameters';
 import { useI18n } from '@/hooks/useI18n';
+
 import {
   CONFIG,
   clusterLabel,
@@ -54,11 +56,12 @@ const references = [
 
 function compactAddress(value: string) {
   if (value.length <= 30) return value;
+
   return `${value.slice(0, 13)}…${value.slice(-9)}`;
 }
 
 export default function TokenPage() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
 
   const [feedback, setFeedback] = useState<{
     id: string;
@@ -84,51 +87,41 @@ export default function TokenPage() {
   ) {
     try {
       await navigator.clipboard.writeText(value);
-      setFeedback({ id, label, ok: true });
+
+      setFeedback({
+        id,
+        label,
+        ok: true,
+      });
     } catch {
-      setFeedback({ id, label, ok: false });
+      setFeedback({
+        id,
+        label,
+        ok: false,
+      });
     }
   }
-
-  const statusLabels =
-    lang === 'ru'
-      ? {
-          issued: '10 млрд VIGRI выпущено',
-          planned: 'Интеграция с приложением планируется',
-          pending: 'Заморозка и вестинг не реализованы',
-        }
-      : lang === 'et'
-        ? {
-            issued: '10 miljardit VIGRI tokenit on väljastatud',
-            planned: 'Rakendusega integreerimine on plaanis',
-            pending: 'Lukustamine ja vesting pole rakendatud',
-          }
-        : {
-            issued: '10 billion VIGRI issued',
-            planned: 'App integration planned',
-            pending: 'Lockup and vesting not implemented',
-          };
 
   const stages = [
     {
       id: 'issued',
       Icon: CircleCheck,
-      text: statusLabels.issued,
+      label: 'token_page_status_issued',
       color: 'text-teal-500',
     },
     {
       id: 'planned',
       Icon: Clock3,
-      text: statusLabels.planned,
+      label: 'token_page_status_planned',
       color: 'text-sky-500',
     },
     {
       id: 'pending',
       Icon: CircleMinus,
-      text: statusLabels.pending,
+      label: 'token_page_status_pending',
       color: 'text-zinc-400',
     },
-  ];
+  ] as const;
 
   return (
     <>
@@ -137,7 +130,7 @@ export default function TokenPage() {
       <main className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5">
         <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
 
-          {/* Left: page introduction */}
+          {/* Page introduction */}
           <header className="min-w-0 lg:col-start-1 lg:row-start-1">
             <h1 className="pl-12 text-2xl font-semibold tracking-tight lg:pl-0">
               {t('token_page_title')}
@@ -148,7 +141,7 @@ export default function TokenPage() {
             </p>
           </header>
 
-          {/* Right: current status */}
+          {/* Current status */}
           <section
             className="card min-w-0 p-4 lg:col-start-2 lg:row-start-1"
             aria-labelledby="token-status-heading"
@@ -161,7 +154,7 @@ export default function TokenPage() {
             </h2>
 
             <ul className="mt-3 space-y-2">
-              {stages.map(({ id, Icon, text, color }) => (
+              {stages.map(({ id, Icon, label, color }) => (
                 <li
                   key={id}
                   className="flex items-start gap-2.5 text-[13px] leading-5 text-zinc-700 dark:text-zinc-300"
@@ -172,18 +165,19 @@ export default function TokenPage() {
                     className={`mt-0.5 shrink-0 ${color}`}
                     aria-hidden="true"
                   />
-                  <span>{text}</span>
+
+                  <span>{t(label)}</span>
                 </li>
               ))}
             </ul>
           </section>
 
-          {/* Left: large allocation card */}
+          {/* Token allocation */}
           <div className="min-w-0 lg:col-start-1 lg:row-start-2">
             <TokenAllocation t={t} />
           </div>
 
-          {/* Right: compact information column */}
+          {/* Right information column */}
           <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-2">
 
             {/* Economic indicators */}
@@ -209,16 +203,16 @@ export default function TokenPage() {
                   />
 
                   <div className="min-w-0">
-                    <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
+                    <h3 className="text-[11px] text-zinc-600 dark:text-zinc-400">
                       {t('litepaper.metrics_total_supply_label')}
-                    </p>
+                    </h3>
 
                     <p className="mt-0.5 text-xl font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-100">
                       10 000 000 000
                     </p>
 
                     <p className="mt-0.5 text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">
-                      {t('litepaper.metrics_total_supply_note')}
+                      {t('token_page_total_supply_note')}
                     </p>
                   </div>
                 </div>
@@ -235,16 +229,16 @@ export default function TokenPage() {
                   />
 
                   <div className="min-w-0">
-                    <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
+                    <h3 className="text-[11px] text-zinc-600 dark:text-zinc-400">
                       {t('litepaper.metrics_tge_price_label')}
-                    </p>
+                    </h3>
 
                     <p className="mt-0.5 text-xl font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-100">
                       €0.0008
                     </p>
 
                     <p className="mt-0.5 text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">
-                      {t('litepaper.metrics_tge_price_note')}
+                      {t('token_page_model_price_note')}
                     </p>
                   </div>
                 </div>
@@ -370,7 +364,7 @@ export default function TokenPage() {
           </div>
         </div>
 
-        {/* Documentation */}
+        {/* Project documentation */}
         <nav
           aria-label={t('token_page_docs')}
           className="flex flex-wrap items-center gap-2"

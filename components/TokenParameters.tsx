@@ -2,69 +2,69 @@
 
 import { Calculator, ChevronDown, Coins } from 'lucide-react';
 
-type TokenT = (key: string) => string;
-
-type TokenProps = {
-  t: TokenT;
+type Props = {
+  t: (key: string) => string;
 };
 
-const ALLOCATIONS = [
+const allocations = [
   {
     id: 'public',
-    percent: 30,
+    share: 30,
     color: 'bg-teal-500',
     label: 'litepaper.metrics_public_label',
-    notes: [
-      'litepaper.metrics_claim_note',
-      'litepaper.metrics_public_note',
-      'token_model_claim_math',
-    ],
+    note: 'litepaper.metrics_public_note',
   },
   {
     id: 'liquidity',
-    percent: 30,
+    share: 30,
     color: 'bg-cyan-500',
     label: 'litepaper.metrics_liquidity_label',
-    notes: ['litepaper.metrics_liquidity_note'],
+    note: 'litepaper.metrics_liquidity_note',
   },
   {
     id: 'ecosystem',
-    percent: 15,
+    share: 15,
     color: 'bg-blue-500',
     label: 'token_model_ecosystem_label',
-    notes: ['token_model_ecosystem_note'],
+    note: 'token_page_ecosystem_note',
   },
   {
     id: 'founder',
-    percent: 10,
+    share: 10,
     color: 'bg-violet-500',
     label: 'litepaper.metrics_founder_label',
-    notes: ['litepaper.metrics_founder_note'],
+    note: 'litepaper.metrics_founder_note',
   },
   {
     id: 'partners',
-    percent: 10,
+    share: 10,
     color: 'bg-amber-500',
     label: 'token_model_partners_label',
-    notes: ['token_model_partners_note'],
+    note: 'token_model_partners_note',
   },
   {
     id: 'future',
-    percent: 5,
+    share: 5,
     color: 'bg-slate-400',
     label: 'token_model_future_label',
-    notes: ['token_model_future_note'],
+    note: 'token_model_future_note',
   },
 ] as const;
 
-export function TokenStats({ t }: TokenProps) {
+const totalShare = allocations.reduce(
+  (sum, item) => sum + item.share,
+  0
+);
+
+export function TokenStats({ t }: Props) {
   return (
     <section
-      className="min-w-0 space-y-3"
-      aria-labelledby="token-economics-heading"
+      id="token-parameters"
+      className="min-w-0 scroll-mt-24 space-y-3"
+      aria-labelledby="token-parameters-title"
     >
       <h2
-        id="token-economics-heading"
+        id="token-parameters-title"
         className="text-base font-semibold"
       >
         {t('litepaper.metrics_heading')}
@@ -81,16 +81,16 @@ export function TokenStats({ t }: TokenProps) {
             />
 
             <div className="min-w-0">
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              <h3 className="text-xs text-zinc-600 dark:text-zinc-400">
                 {t('litepaper.metrics_total_supply_label')}
-              </p>
+              </h3>
 
               <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-100">
                 10 000 000 000
               </p>
 
               <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                {t('litepaper.metrics_total_supply_note')}
+                {t('token_page_total_supply_note')}
               </p>
             </div>
           </div>
@@ -106,16 +106,16 @@ export function TokenStats({ t }: TokenProps) {
             />
 
             <div className="min-w-0">
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              <h3 className="text-xs text-zinc-600 dark:text-zinc-400">
                 {t('litepaper.metrics_tge_price_label')}
-              </p>
+              </h3>
 
               <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-100">
                 €0.0008
               </p>
 
               <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                {t('litepaper.metrics_tge_price_note')}
+                {t('token_page_model_price_note')}
               </p>
             </div>
           </div>
@@ -125,7 +125,7 @@ export function TokenStats({ t }: TokenProps) {
   );
 }
 
-export function TokenAllocation({ t }: TokenProps) {
+export function TokenAllocation({ t }: Props) {
   return (
     <section
       className="card min-w-0 overflow-hidden p-0"
@@ -149,31 +149,30 @@ export function TokenAllocation({ t }: TokenProps) {
           role="img"
           aria-label={t('token_model_allocation_title')}
         >
-          {ALLOCATIONS.map((item) => (
+          {allocations.map((item) => (
             <div
               key={item.id}
               className={`${item.color} border-r border-white/60 last:border-r-0 dark:border-zinc-950/60`}
-              style={{ width: `${item.percent}%` }}
-              title={`${t(item.label)} — ${item.percent}%`}
+              style={{ width: `${item.share}%` }}
+              title={`${t(item.label)} — ${item.share}%`}
             />
           ))}
         </div>
 
         <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
-          <span>
-            10 000 000 000 VIGRI
-          </span>
-          <span>
-            100%
+          <span>10 000 000 000 VIGRI</span>
+
+          <span className="tabular-nums">
+            {totalShare}%
           </span>
         </div>
       </div>
 
       {/* Allocation details */}
       <div className="divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
-        {ALLOCATIONS.map((item) => (
+        {allocations.map((item) => (
           <details key={item.id} className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center gap-3 rounded-sm px-4 py-3 transition-colors hover:bg-zinc-100/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:hover:bg-white/[0.04] [&::-webkit-details-marker]:hidden">
               <span
                 className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.color}`}
                 aria-hidden="true"
@@ -184,7 +183,7 @@ export function TokenAllocation({ t }: TokenProps) {
               </span>
 
               <span className="shrink-0 text-sm font-semibold tabular-nums">
-                {item.percent}%
+                {item.share}%
               </span>
 
               <ChevronDown
@@ -196,24 +195,38 @@ export function TokenAllocation({ t }: TokenProps) {
             </summary>
 
             <div className="space-y-2 px-4 pb-4 pl-[38px] text-xs leading-5 text-zinc-600 dark:text-zinc-300">
-              {item.notes.map((note) => (
-                <p key={note}>{t(note)}</p>
-              ))}
+              {item.id === 'public' && (
+                <p>
+                  <strong>
+                    {t('litepaper.metrics_claim_label')}:{' '}
+                  </strong>
+                  {t('litepaper.metrics_claim_note')}
+                </p>
+              )}
+
+              <p>{t(item.note)}</p>
+
+              {item.id === 'public' && (
+                <p>{t('token_model_claim_math')}</p>
+              )}
             </div>
           </details>
         ))}
 
         <div className="flex items-center justify-between bg-zinc-50/50 px-4 py-3 text-sm font-semibold dark:bg-white/[0.02]">
           <span>{t('token_model_total')}</span>
-          <span className="tabular-nums">100%</span>
+
+          <span className="tabular-nums">
+            {totalShare}%
+          </span>
         </div>
       </div>
     </section>
   );
 }
 
-// Preserve the default component interface for other imports.
-export default function TokenParameters({ t }: TokenProps) {
+// Compatibility with the original default export.
+export default function TokenParameters({ t }: Props) {
   return (
     <div className="space-y-5">
       <TokenStats t={t} />
