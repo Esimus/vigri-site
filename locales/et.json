@@ -171,7 +171,7 @@
   "channels_other_title": "Muud platvormid",
   "channels_other_desc": "Projekti kasvades võivad ilmuda üksikud artiklid, kampaaniad ja reklaam teistel platvormidel (Facebook, meedia, blogid jne). Need aitavad publikut laiendada, kuid ei ole põhikanalid. Ametlik sisenemispunkt ja tõese info allikas on alati vigri.ee ja kinnitatud postitused X-is ja Telegramis.",
   
-  "clubs_intro": "Kogume klubisid ja stuudioid tulevase VIGRI rakenduse pilootgruppi.",
+  "clubs_intro": "Tutvu VIGRI-ga liitunud spordiklubide, tantsustuudiote ja loomekollektiividega. Saa rohkem teada osalejatest ja koostöövõimalustest.",
   "clubs_pilot_empty": "Pilootklubid ilmuvad siia peagi. Pärast detailide kinnitamist avaldame klubi kaardi sellel lehel.",
 
   "clubs_cta_ambassadors": "Saadikud",
@@ -249,7 +249,7 @@
   "clubs_gift_form_submit": "Saada taotlus",
 
   "clubs_badge": "Piloot",
-  "clubs_title": "Klubidele ja stuudiotele",
+  "clubs_title": "VIGRI osalejad",
   "clubs_cta_apply": "Esita taotlus",
   "clubs_cta_view_pilots": "Vaata pilootklubisid",
   "clubs_pilot_title": "Pilootklubid",

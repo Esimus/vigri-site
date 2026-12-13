@@ -113,8 +113,15 @@ export function ClubPilotForm({
   const [whyJoined, setWhyJoined] = useState('');
   const [consent, setConsent] = useState(false);
 
+  // Compact styling applies only to the pilot form.
+  const compactInput =
+    'w-full rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-900 outline-none focus:ring-2 focus:ring-brand/30';
+
   const canSubmit = useMemo(() => {
-    const hasContact = Boolean(email.trim() || telegram.trim() || phone.trim());
+    const hasContact = Boolean(
+      email.trim() || telegram.trim() || phone.trim()
+    );
+
     return (
       clubName.trim().length > 1 &&
       !!clubCategory &&
@@ -126,19 +133,38 @@ export function ClubPilotForm({
       consent &&
       !isSubmitting
     );
-  }, [clubName, clubCategory, country, city, contactName, email, telegram, phone, whyJoined, consent, isSubmitting]);
+  }, [
+    clubName,
+    clubCategory,
+    country,
+    city,
+    contactName,
+    email,
+    telegram,
+    phone,
+    whyJoined,
+    consent,
+    isSubmitting,
+  ]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setResult(null);
 
-    const hasContact = Boolean(email.trim() || telegram.trim() || phone.trim());
+    const hasContact = Boolean(
+      email.trim() || telegram.trim() || phone.trim()
+    );
+
     if (!hasContact) {
-      setResult({ ok: false, error: t('clubs_form_err_contact') });
+      setResult({
+        ok: false,
+        error: t('clubs_form_err_contact'),
+      });
       return;
     }
 
     setIsSubmitting(true);
+
     try {
       const payload = {
         ...buildCommonMeta('club_pilot', preferredLang),
@@ -173,7 +199,6 @@ export function ClubPilotForm({
       setResult(r);
 
       if (r.ok) {
-        // reset only the "content" fields; keep country/city to reduce friction
         setClubName('');
         setClubCategory('');
         setWebsite('');
@@ -191,7 +216,7 @@ export function ClubPilotForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-3">
       {/* Honeypot */}
       <input
         type="text"
@@ -204,18 +229,27 @@ export function ClubPilotForm({
         aria-hidden="true"
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {/* Club information */}
+      <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2">
         <Field label={t('clubs_form_club_name')}>
-          <input className={inputBase()} value={clubName} onChange={(e) => setClubName(e.target.value)} />
+          <input
+            className={compactInput}
+            value={clubName}
+            onChange={(e) => setClubName(e.target.value)}
+          />
         </Field>
 
         <Field label={t('clubs_form_category')}>
           <select
-            className={inputBase()}
+            className={compactInput}
             value={clubCategory}
-            onChange={(e) => setClubCategory(e.target.value as ClubCategory | '')}
+            onChange={(e) =>
+              setClubCategory(e.target.value as ClubCategory | '')
+            }
           >
-            <option value="">{t('clubs_form_category_placeholder')}</option>
+            <option value="">
+              {t('clubs_form_category_placeholder')}
+            </option>
             <option value="sport">{t('clubs_filter_sport')}</option>
             <option value="dance">{t('clubs_filter_dance')}</option>
             <option value="music">{t('clubs_filter_music')}</option>
@@ -223,56 +257,121 @@ export function ClubPilotForm({
           </select>
         </Field>
 
-        <Field label={t('clubs_form_contact_name')}>
-          <input className={inputBase()} value={contactName} onChange={(e) => setContactName(e.target.value)} />
-        </Field>
-
-        <Field label={t('clubs_form_country')} hint={t('clubs_form_country_hint')}>
-          <input className={inputBase()} value={country} onChange={(e) => setCountry(e.target.value)} />
+        <Field
+          label={t('clubs_form_country')}
+          hint={t('clubs_form_country_hint')}
+        >
+          <input
+            className={compactInput}
+            value={country}
+            onChange={(e) => setCountry(e.target.value)}
+          />
         </Field>
 
         <Field label={t('clubs_form_city')}>
-          <input className={inputBase()} value={city} onChange={(e) => setCity(e.target.value)} />
+          <input
+            className={compactInput}
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+          />
         </Field>
 
-        <Field label={t('clubs_form_contact_role')} hint={t('clubs_form_contact_role_hint')}>
-          <input className={inputBase()} value={contactRole} onChange={(e) => setContactRole(e.target.value)} />
+        <Field
+          label={t('clubs_form_website')}
+          hint={t('clubs_form_optional')}
+        >
+          <input
+            className={compactInput}
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+          />
         </Field>
 
-        <Field label={t('clubs_form_website')} hint={t('clubs_form_optional')}>
-          <input className={inputBase()} value={website} onChange={(e) => setWebsite(e.target.value)} />
-        </Field>
-
-        <Field label={t('clubs_form_email')} hint={t('clubs_form_one_of')}>
-          <input className={inputBase()} value={email} onChange={(e) => setEmail(e.target.value)} />
-        </Field>
-
-        <Field label={t('clubs_form_telegram')} hint={t('clubs_form_one_of')}>
-          <input className={inputBase()} value={telegram} onChange={(e) => setTelegram(e.target.value)} />
-        </Field>
-
-        <Field label={t('clubs_form_phone')} hint={t('clubs_form_one_of')}>
-          <input className={inputBase()} value={phone} onChange={(e) => setPhone(e.target.value)} />
-        </Field>
-
-        <Field label={t('clubs_form_social')} hint={t('clubs_form_social_hint')}>
-          <input className={inputBase()} value={socialLink} onChange={(e) => setSocialLink(e.target.value)} />
+        <Field
+          label={t('clubs_form_social')}
+          hint={t('clubs_form_social_hint')}
+        >
+          <input
+            className={compactInput}
+            value={socialLink}
+            onChange={(e) => setSocialLink(e.target.value)}
+          />
         </Field>
       </div>
 
-      <Field label={t('clubs_form_why')}>
-        <textarea
-          className={textAreaBase()}
-          value={whyJoined}
-          onChange={(e) => setWhyJoined(e.target.value)}
-          placeholder={t('clubs_form_why_placeholder')}
-        />
-      </Field>
+      <div className="border-t border-zinc-200/70 pt-3">
+        {/* Contact person */}
+        <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2">
+          <Field label={t('clubs_form_contact_name')}>
+            <input
+              className={compactInput}
+              value={contactName}
+              onChange={(e) => setContactName(e.target.value)}
+            />
+          </Field>
 
-      <label className="flex items-start gap-2 text-sm text-zinc-700">
+          <Field
+            label={t('clubs_form_contact_role')}
+            hint={t('clubs_form_contact_role_hint')}
+          >
+            <input
+              className={compactInput}
+              value={contactRole}
+              onChange={(e) => setContactRole(e.target.value)}
+            />
+          </Field>
+        </div>
+
+        {/* Contact channels */}
+        <p className="mb-2 mt-3 text-xs text-zinc-500">
+          {t('clubs_form_one_of')}
+        </p>
+
+        <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-3">
+          <Field label={t('clubs_form_email')}>
+            <input
+              className={compactInput}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
+
+          <Field label={t('clubs_form_telegram')}>
+            <input
+              className={compactInput}
+              value={telegram}
+              onChange={(e) => setTelegram(e.target.value)}
+            />
+          </Field>
+
+          <Field label={t('clubs_form_phone')}>
+            <input
+              className={compactInput}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </Field>
+        </div>
+      </div>
+
+      {/* Motivation */}
+      <div className="border-t border-zinc-200/70 pt-3">
+        <Field label={t('clubs_form_why')}>
+          <textarea
+          className="min-h-[76px] w-full resize-y rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-[11px] placeholder:leading-4 placeholder:text-zinc-400 outline-none focus:ring-2 focus:ring-brand/30"
+            value={whyJoined}
+            onChange={(e) => setWhyJoined(e.target.value)}
+            placeholder={t('clubs_form_why_placeholder')}
+            rows={3}
+          />
+        </Field>
+      </div>
+
+      {/* Consent */}
+      <label className="flex items-start gap-2 text-xs leading-5 text-zinc-700">
         <input
           type="checkbox"
-          className="mt-1"
+          className="mt-1 shrink-0"
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
         />
@@ -282,17 +381,29 @@ export function ClubPilotForm({
       {result ? (
         <div
           className={[
-            'rounded-xl border px-3 py-2 text-sm',
-            result.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-red-200 bg-red-50 text-red-900',
+            'rounded-lg border px-3 py-2 text-sm',
+            result.ok
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : 'border-red-200 bg-red-50 text-red-900',
           ].join(' ')}
         >
-          {result.ok ? t('clubs_form_success') : result.error}
+          {result.ok
+            ? t('clubs_form_success')
+            : result.error}
         </div>
       ) : null}
 
-      <button type="submit" className="btn btn-primary" disabled={!canSubmit}>
-        {isSubmitting ? t('clubs_form_sending') : t('clubs_form_submit')}
-      </button>
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={!canSubmit}
+        >
+          {isSubmitting
+            ? t('clubs_form_sending')
+            : t('clubs_form_submit')}
+        </button>
+      </div>
     </form>
   );
 }
